@@ -517,6 +517,8 @@
   .tree-action-btn.action-danger:hover{color:#dc2626}
   .tree-action-btn.action-muted{color:var(--muted-light)}
   .tree-action-btn.action-muted:hover{color:var(--fg)}
+  .tree-action-btn:disabled{color:var(--muted-light);opacity:.45;cursor:not-allowed}
+  .tree-action-btn:disabled:hover{color:var(--muted-light);opacity:.45}
   .tree-action-sep{color:var(--border-md);font-size:12px;user-select:none;padding:0 6px}
   .col-name-edit-trigger{display:none;vertical-align:middle;cursor:pointer;color:var(--muted-light);margin-left:6px;flex-shrink:0}
   .col-name-edit-trigger svg{width:12px;height:12px;display:block}
@@ -804,7 +806,7 @@
           <div class="card-avatar">远</div>
           <div class="user-info-text">
             <span class="card-username">张明远</span>
-            <span class="card-userrole">管理员</span>
+            <span class="card-userrole">武汉市实验小学 · 管理员</span>
           </div>
         </div>
         <!-- 分割线 -->
@@ -2717,9 +2719,12 @@
     }
     var h = '';
     if (!isSearching) {
-      h += '<button class="tree-action-btn action-muted" data-action="class-move-up" data-grade-id="' + grade.id + '" data-ci="' + ci + '">上移</button>';
+      var canMove = grade.children.length > 1;
+      var upDisabled = !canMove || ci <= 0;
+      var downDisabled = !canMove || ci >= grade.children.length - 1;
+      h += '<button class="tree-action-btn action-muted" data-action="class-move-up" data-grade-id="' + grade.id + '" data-ci="' + ci + '"' + (upDisabled ? ' disabled' : '') + '>上移</button>';
       h += '<span class="tree-action-sep">|</span>';
-      h += '<button class="tree-action-btn action-muted" data-action="class-move-down" data-grade-id="' + grade.id + '" data-ci="' + ci + '">下移</button>';
+      h += '<button class="tree-action-btn action-muted" data-action="class-move-down" data-grade-id="' + grade.id + '" data-ci="' + ci + '"' + (downDisabled ? ' disabled' : '') + '>下移</button>';
       h += '<span class="tree-action-sep">|</span>';
     }
     h += '<button class="tree-action-btn action-danger" data-action="delete" data-id="' + cls.id + '">删除</button>';

@@ -1283,6 +1283,18 @@
     return 'st-pending';
   }
 
+  // 状态筛选选项随任务类型切换：视力评估为待评估/评估完成/待重测，视力训练为未开始/已完成
+  function syncStatusFilterOptions(type) {
+    var sel = document.getElementById('createMemberStatus');
+    var options = type === '视力训练'
+      ? [['', '全部状态'], ['未开始', '未开始'], ['已完成', '已完成']]
+      : [['', '全部状态'], ['待评估', '待评估'], ['评估完成', '评估完成'], ['待重测', '待重测']];
+    sel.innerHTML = options.map(function(pair) {
+      return '<option value="' + pair[0] + '">' + pair[1] + '</option>';
+    }).join('');
+    setSelectValue(sel, '');
+  }
+
 
   /* ═══════════ 数据导出：勾选任务覆盖的全部人员 ═══════════ */
   document.getElementById('taskExportBtn').addEventListener('click', function() {
@@ -1376,7 +1388,7 @@
     document.getElementById('createMemberName').value = '';
     document.getElementById('createMemberHealthId').value = '';
     document.getElementById('createMemberNo').value = '';
-    setSelectValue(document.getElementById('createMemberStatus'), '');
+    syncStatusFilterOptions(task.type);
     syncClassFilterOptions();
     renderCreateMembers();
 
@@ -1868,7 +1880,7 @@
     document.getElementById('createMemberName').value = '';
     document.getElementById('createMemberHealthId').value = '';
     document.getElementById('createMemberNo').value = '';
-    setSelectValue(document.getElementById('createMemberStatus'), '');
+    syncStatusFilterOptions('视力评估');
     syncClassFilterOptions();
     renderCreateMembers();
     document.getElementById('createPeriodError').textContent = '请选择任务周期';
