@@ -95,6 +95,11 @@
   .confirm-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:999;display:flex;align-items:center;justify-content:center;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}
   .confirm-overlay.open{opacity:1;visibility:visible}
   .confirm-box{background:var(--surface);border-radius:var(--radius-lg);padding:24px;width:360px;max-width:90vw;box-shadow:rgba(0,0,0,0.12) 0 16px 48px}
+  #taskDeleteMsg ul{scrollbar-width:thin;scrollbar-color:transparent transparent}
+  #taskDeleteMsg ul.is-scrolling{scrollbar-color:rgba(0,0,0,.25) transparent}
+  #taskDeleteMsg ul::-webkit-scrollbar{width:6px}
+  #taskDeleteMsg ul::-webkit-scrollbar-thumb{background:transparent;border-radius:3px}
+  #taskDeleteMsg ul.is-scrolling::-webkit-scrollbar-thumb{background:rgba(0,0,0,.25)}
   .confirm-title{font-family:var(--font-display);font-size:16px;font-weight:600;margin-bottom:8px}
   .confirm-msg{font-size:14px;color:var(--muted);margin-bottom:40px;line-height:1.6}
   .confirm-actions{display:flex;gap:12px;justify-content:flex-end}
@@ -126,6 +131,20 @@
   .form-input.error{border-color:var(--error)}
   .form-select{width:100%;height:40px;padding:0 36px 0 14px;font-family:var(--font-body);font-size:14px;color:var(--fg);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);outline:none;transition:border-color .2s,box-shadow .2s;appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23767676' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:16px}
   .form-select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,212,164,0.12)}
+  /* 输入框、下拉、日期选择器统一不可用样式 */
+  .form-input:disabled,.form-input[readonly],
+  .custom-select-wrap.is-disabled .custom-select-trigger{
+    background:var(--surface);
+    color:var(--muted);
+    -webkit-text-fill-color:var(--muted);
+    cursor:not-allowed !important;
+  }
+  .form-group:has(> .form-input:disabled),
+  .form-group:has(> .form-input[readonly]),
+  .form-group:has(.custom-select-wrap.is-disabled){cursor:not-allowed}
+  .form-input:disabled:focus,
+  .form-input[readonly]:focus{border-color:var(--border);box-shadow:none}
+  .custom-select-wrap.is-disabled .custom-select-trigger:hover{border-color:var(--border-md)}
   /* 自定义下拉：与健康档案页一致 */
   .custom-select-wrap{position:relative}
   .custom-select-trigger{width:100%;height:40px;padding:0 14px;font-family:var(--font-body);font-size:14px;color:var(--fg);background:var(--surface);border:1.5px solid var(--border-md);border-radius:var(--radius-md);outline:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;transition:border-color .2s,box-shadow .2s;box-sizing:border-box}
@@ -176,6 +195,9 @@
   /* 任务人员表：除勾选列与操作列外，其余列均分宽度 */
   .member-list-table{table-layout:fixed}
   .member-list-table th:last-child,.member-list-table td:last-child{width:100px;text-align:right}
+  /* 已完成任务：隐藏勾选与操作列后改为按内容分配列宽，避免状态列被挤压 */
+  .member-list-table.completed-view{table-layout:auto;min-width:100%}
+  .member-list-table.completed-view th:nth-child(7),.member-list-table.completed-view td:nth-child(7){text-align:right;padding-right:20px;white-space:nowrap}
   .member-table th{padding:12px 14px;text-align:left;font-weight:700;color:#000;font-size:14px;border-bottom:1px solid var(--border-md)}
   .member-table td{padding:12px 14px;border-bottom:1px solid #F2F2F2;color:var(--fg)}
   .member-table th:last-child,.member-table td:last-child{text-align:right;padding-right:20px}
@@ -203,6 +225,7 @@
   .status-badge.st-done{background:#e6f4ff;color:#1677ff}
   .status-badge.st-retest{background:#fef3c7;color:#d97706}
   .row-checkbox,.check-all{width:16px;height:16px;cursor:pointer;accent-color:var(--accent-deep)}
+  .row-checkbox:disabled{opacity:.4;cursor:not-allowed}
 
   /* ─── breadcrumbs ──────────────────────────────────────────── */
   .breadcrumbs{display:flex;align-items:center;gap:8px;padding:0 0 24px;font-family:var(--font-display);font-size:22px;font-weight:600;letter-spacing:-0.3px;color:var(--fg);min-width:0}
@@ -589,7 +612,7 @@
             </button>
             <button class="btn-outline" id="batchRemoveBtn" style="height:40px;display:none;color:#ef4444;border-color:#ef4444">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"></path><path d="M10 11v6M14 11v6"></path><path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"></path></svg>
-              删除<span id="batchRemoveCount"></span>
+              移除<span id="batchRemoveCount"></span>
             </button>
           </div>
         </div>
@@ -627,14 +650,14 @@
           <table class="member-table task-table member-list-table">
             <thead>
               <tr>
-                <th style="width:40px;text-align:center"><input type="checkbox" class="check-all" id="createMemberSelectAll"></th>
+                <th style="width:40px;text-align:center" id="createMemberCheckTh"><input type="checkbox" class="check-all" id="createMemberSelectAll"></th>
                 <th class="col-fit">健康ID</th>
                 <th class="col-fit">学号</th>
                 <th class="col-fit">年级班级</th>
                 <th class="col-fit">姓名</th>
                 <th class="col-fit">性别</th>
                 <th class="col-fit" id="createMemberStatusTh">状态</th>
-                <th>操作</th>
+                <th id="createMemberActionTh">操作</th>
               </tr>
             </thead>
             <tbody id="createMemberBody"></tbody>
@@ -642,12 +665,18 @@
         </div>
         <div class="record-pagination-row">
           <div class="record-count" id="createMemberCount"></div>
-          <div class="member-pagination" id="createMemberPagination"></div>
+          <div style="display:flex;align-items:center;gap:16px">
+            <select class="page-size-select" id="createMemberPageSize">
+              <option value="50" selected>50条/页</option>
+              <option value="100">100条/页</option>
+            </select>
+            <div class="member-pagination" id="createMemberPagination"></div>
+          </div>
         </div>
       </div>
 
       <!-- 固定操作栏：不随页面滚动 -->
-      <div class="create-action-bar">
+      <div class="create-action-bar" id="createActionBar">
         <button class="btn-outline btn-danger-text" id="createDeleteBtn" style="height:40px;display:none;margin-right:auto">删除任务</button>
         <button class="btn-secondary" id="createCancelBtn">取消</button>
         <button class="btn-primary" id="createSubmitBtn">保存提交</button>
@@ -1204,6 +1233,16 @@
   }
 
   function warnNotDeletable(blocked) {
+    var hasActive = blocked.some(function(t) { return taskStatus(t) === '进行中'; });
+    if (hasActive) {
+      showMessage('task-delete-blocked', 'warning', '进行中任务无法删除', 3000);
+      return;
+    }
+    var hasDone = blocked.some(function(t) { return taskStatus(t) === '已完成'; });
+    if (hasDone) {
+      showMessage('task-delete-blocked', 'warning', '当前任务已完成无法删除', 3000);
+      return;
+    }
     var names = blocked.map(function(t) { return t.name; });
     showMessage('task-delete-blocked', 'warning',
       '仅「未开始」的任务可删除，' + (names.length === 1 ? '该任务' : '以下任务') +
@@ -1219,18 +1258,50 @@
       return tasks.filter(function(x) { return String(x.id) === String(id); })[0];
     }).filter(function(t) { return t && taskStatus(t) !== '未开始'; });
 
-    if (allowed.length === 0) {
-      warnNotDeletable(blocked);
-      return;
-    }
-    if (blocked.length > 0) warnNotDeletable(blocked);
-
     pendingDeleteTaskIds = allowed.map(function(t) { return String(t.id); });
-    var names = allowed.map(function(t) { return t.name; });
-    document.querySelector('#taskDeleteOverlay .confirm-title').textContent =
-      names.length > 1 ? '确认批量删除' : '确认删除';
-    document.getElementById('taskDeleteMsg').innerHTML =
-      '确定删除以下 ' + names.length + ' 个任务？<br><span style="color:var(--fg);font-weight:500">' + escHtml(names.join('、')) + '</span>';
+
+    var listStyle = 'margin:10px 0 0;padding-left:20px;max-height:200px;overflow-y:auto;color:var(--fg);font-weight:500';
+    var html = '';
+    if (allowed.length > 0) {
+      html += '确定删除以下 ' + allowed.length + ' 个任务？' +
+        '<ul style="' + listStyle + '">' +
+        allowed.map(function(t) { return '<li style="margin-bottom:4px">' + escHtml(t.name) + '</li>'; }).join('') +
+        '</ul>';
+    }
+    if (blocked.length > 0) {
+      var blockedCount = {};
+      blocked.forEach(function(t) {
+        var st = taskStatus(t);
+        blockedCount[st] = (blockedCount[st] || 0) + 1;
+      });
+      var blockedParts = Object.keys(blockedCount).map(function(st) {
+        return st + ' ' + blockedCount[st] + ' 个';
+      });
+      html += '<div style="margin-top:' + (allowed.length > 0 ? '16px' : '0') + ';color:var(--fg)">' +
+        '以下 ' + blocked.length + ' 个任务无法删除：<br>' + blockedParts.join('、') +
+        '</div>';
+    }
+
+    var confirmBtn = document.getElementById('taskDeleteConfirm');
+    if (allowed.length === 0) {
+      document.querySelector('#taskDeleteOverlay .confirm-title').textContent = '无法删除';
+      confirmBtn.style.display = 'none';
+    } else {
+      document.querySelector('#taskDeleteOverlay .confirm-title').textContent =
+        allowed.length > 1 ? '确认批量删除' : '确认删除';
+      confirmBtn.style.display = '';
+    }
+    document.getElementById('taskDeleteMsg').innerHTML = html;
+    var scrollList = document.querySelector('#taskDeleteMsg ul');
+    if (scrollList) {
+      scrollList.addEventListener('scroll', function() {
+        scrollList.classList.add('is-scrolling');
+        clearTimeout(scrollList._scrollTimer);
+        scrollList._scrollTimer = setTimeout(function() {
+          scrollList.classList.remove('is-scrolling');
+        }, 800);
+      });
+    }
     taskDeleteOverlay.classList.add('open');
   });
 
@@ -1356,6 +1427,7 @@
   var createMembers = [];          // 当前任务人员（students 对象引用）
   var editingTaskId = null;        // null = 新建，否则为编辑中的任务 id
   var editingTask = null;
+  var completedTaskView = false;   // 当前编辑的是否为「已完成」任务
 
   function memberKey(s) { return s.healthId; }
 
@@ -1372,7 +1444,11 @@
 
     editingTaskId = task.id;
     editingTask = task;
-    document.getElementById('createCrumbTitle').textContent = task.name + '（' + taskStatus(task) + '）';
+    var detailStatus = taskStatus(task);
+    var isCompleted = detailStatus === '已完成';
+    completedTaskView = isCompleted;
+
+    document.getElementById('createCrumbTitle').textContent = task.name + '（' + detailStatus + '）';
     document.getElementById('createSubmitBtn').textContent = '保存';
     document.getElementById('createDeleteBtn').style.display = '';
 
@@ -1380,6 +1456,25 @@
     setSelectValue(document.getElementById('createType'), task.type);
     document.getElementById('createStart').value = task.start;
     document.getElementById('createEnd').value = task.end;
+
+    // 已完成任务：任务信息只读，隐藏人员维护、操作列与底栏
+    document.getElementById('createName').readOnly = isCompleted;
+    document.getElementById('createStart').disabled = isCompleted;
+    document.getElementById('createEnd').disabled = isCompleted;
+    var createTypeEl = document.getElementById('createType');
+    createTypeEl.disabled = isCompleted;
+    var createTypeWrap = createTypeEl.nextElementSibling;
+    if (createTypeWrap && createTypeWrap.classList.contains('custom-select-wrap')) {
+      createTypeWrap.classList.toggle('is-disabled', isCompleted);
+    }
+    document.getElementById('addPersonBtn').style.display = isCompleted ? 'none' : '';
+    document.getElementById('addClassBtn').style.display = isCompleted ? 'none' : '';
+    document.getElementById('batchRemoveBtn').style.display = 'none';
+    document.getElementById('createActionBar').style.display = isCompleted ? 'none' : '';
+    document.getElementById('createMemberCheckTh').style.display = isCompleted ? 'none' : '';
+    document.getElementById('createMemberActionTh').style.display = isCompleted ? 'none' : '';
+    var memberTableEl = document.querySelector('.member-list-table');
+    if (memberTableEl) memberTableEl.classList.toggle('completed-view', isCompleted);
 
     // 人员名单：按任务覆盖班级还原
     createMembers = students.filter(function(s) { return task.classes.indexOf(s.class) !== -1; });
@@ -1399,7 +1494,7 @@
   }
 
   // 人员列表筛选 + 分页
-  var createMemberPageSize = 20;
+  var createMemberPageSize = 50;
   var createMemberPage = 1;
   // 已勾选人员：healthId -> true（跨筛选/分页保留）
   var selectedMembers = {};
@@ -1412,10 +1507,10 @@
     var count = selectedMemberKeys().length;
     var btn = document.getElementById('batchRemoveBtn');
     document.getElementById('batchRemoveCount').textContent = count > 0 ? '（' + count + '）' : '';
-    btn.style.display = count > 0 ? 'inline-flex' : 'none';
+    btn.style.display = (!completedTaskView && count > 0) ? 'inline-flex' : 'none';
 
-    var boxes = document.querySelectorAll('#createMemberBody .member-check');
-    var checkedOnPage = document.querySelectorAll('#createMemberBody .member-check:checked').length;
+    var boxes = document.querySelectorAll('#createMemberBody .member-check:not(:disabled)');
+    var checkedOnPage = document.querySelectorAll('#createMemberBody .member-check:not(:disabled):checked').length;
     var selAll = document.getElementById('createMemberSelectAll');
     selAll.checked = boxes.length > 0 && checkedOnPage === boxes.length;
     selAll.indeterminate = checkedOnPage > 0 && checkedOnPage < boxes.length;
@@ -1456,25 +1551,31 @@
     var start = (createMemberPage - 1) * createMemberPageSize;
     var pageData = list.slice(start, start + createMemberPageSize);
 
+    var isCompletedView = completedTaskView && editingTaskId !== null;
+    var emptyColspan = isCompletedView ? 6 : (editingTaskId !== null ? 8 : 7);
+
     document.getElementById('createMemberBody').innerHTML = pageData.map(function(s) {
       var checked = selectedMembers[s.healthId] ? ' checked' : '';
       var statusCell = '';
+      var label = '';
       if (editingTaskId !== null) {
-        var label = studentStatusFor(editingTask, s);
+        label = studentStatusFor(editingTask, s);
         statusCell = '<td><span class="status-badge ' + statusCssClass(label) + '">' + label + '</span></td>';
       }
+      var checkCell = '<td style="text-align:center' + (isCompletedView ? ';display:none' : '') + '"><input type="checkbox" class="row-checkbox member-check" data-member-key="' + s.healthId + '"' + checked + '></td>';
+      var actionCell = '<td' + (isCompletedView ? ' style="display:none"' : '') + '><button class="member-action member-action-danger" data-remove-member="' + s.healthId + '">移除</button></td>';
       return '<tr>' +
-        '<td style="text-align:center"><input type="checkbox" class="row-checkbox member-check" data-member-key="' + s.healthId + '"' + checked + '></td>' +
+        checkCell +
         '<td>' + s.healthId + '</td>' +
         '<td>' + s.studentNo + '</td>' +
         '<td>' + s.class + '</td>' +
         '<td>' + s.name + '</td>' +
         '<td>' + s.gender + '</td>' +
         statusCell +
-        '<td><button class="member-action member-action-danger" data-remove-member="' + s.healthId + '">移除</button></td>' +
+        actionCell +
         '</tr>';
-    }).join('') || '<tr><td colspan="8" style="text-align:center;color:var(--muted-light);padding:40px">' +
-      (hasMemberFilter() ? '暂无符合条件的数据' : '暂无人员，请点击「人员添加」或「班级添加」') + '</td></tr>';
+    }).join('') || '<tr><td colspan="' + emptyColspan + '" style="text-align:center;color:var(--muted-light);padding:40px">' +
+      (hasMemberFilter() ? '暂无符合条件的数据' : (isCompletedView ? '暂无人员' : '暂无人员，请点击「人员添加」或「班级添加」')) + '</td></tr>';
 
     document.getElementById('createMemberCount').textContent = '共 ' + list.length + ' 人';
     renderPagination(document.getElementById('createMemberPagination'), createMemberPage, totalPages, function(p) {
@@ -1508,7 +1609,7 @@
 
   document.getElementById('createMemberSelectAll').addEventListener('change', function() {
     var checked = this.checked;
-    document.querySelectorAll('#createMemberBody .member-check').forEach(function(cb) {
+    document.querySelectorAll('#createMemberBody .member-check:not(:disabled)').forEach(function(cb) {
       var key = cb.getAttribute('data-member-key');
       cb.checked = checked;
       if (checked) selectedMembers[key] = true;
@@ -1556,6 +1657,19 @@
     var btn = e.target.closest('[data-remove-member]');
     if (!btn) return;
     var key = btn.getAttribute('data-remove-member');
+    var member = createMembers.filter(function(m) { return memberKey(m) === key; })[0];
+    // 进行中任务：评估完成 / 已完成训练的人员不允许单个移除
+    if (editingTask && taskStatus(editingTask) === '进行中' && member) {
+      var memberStatus = studentStatusFor(editingTask, member);
+      if (memberStatus === '评估完成') {
+        showMessage('remove-member-locked', 'warning', '当前人员已评估完成，无法移除', 3000);
+        return;
+      }
+      if (memberStatus === '已完成') {
+        showMessage('remove-member-locked', 'warning', '当前人员已完成训练，无法移除', 3000);
+        return;
+      }
+    }
     openMemberPopover(btn, key);
   });
 
@@ -1583,16 +1697,47 @@
   document.getElementById('batchRemoveBtn').addEventListener('click', function() {
     var keys = selectedMemberKeys();
     if (keys.length === 0) return;
-    var names = keys.map(function(k) {
+
+    var canRemove = [];
+    var cannotRemove = [];
+    var activeTask = editingTask && taskStatus(editingTask) === '进行中';
+    keys.forEach(function(k) {
       var m = createMembers.filter(function(x) { return memberKey(x) === k; })[0];
-      return m ? m.name : k;
+      if (!m) return;
+      var st = editingTask ? studentStatusFor(editingTask, m) : '';
+      var locked = activeTask && (st === '待重测' || st === '评估完成' || st === '已完成');
+      (locked ? cannotRemove : canRemove).push({ key: k, member: m, status: st });
     });
+
+    var textStyle = 'margin-top:10px;color:var(--fg);font-weight:500;line-height:1.8';
+    var html = '';
+    if (canRemove.length > 0) {
+      html += '确定移除以下 ' + canRemove.length + ' 名人员？' +
+        '<div style="' + textStyle + '">' +
+        canRemove.map(function(x) { return escHtml(x.member.name); }).join('、') +
+        '</div>';
+    }
+    if (cannotRemove.length > 0) {
+      var blockedCount = {};
+      cannotRemove.forEach(function(x) {
+        blockedCount[x.status] = (blockedCount[x.status] || 0) + 1;
+      });
+      var blockedParts = Object.keys(blockedCount).map(function(st) {
+        return st + ' ' + blockedCount[st] + ' 人';
+      });
+      html += '<div style="margin-top:' + (canRemove.length > 0 ? '16px' : '0') + ';color:var(--fg)">' +
+        '以下 ' + cannotRemove.length + ' 名人员无法移除：<br>' + blockedParts.join('、') +
+        '</div>';
+    }
+
+    var title = canRemove.length === 0 ? '无法移除' : '确认批量移除';
     openRemoveConfirm(
-      keys,
-      '确认批量移除',
-      '确定移除以下 ' + names.length + ' 名人员？<br><span style="color:var(--fg);font-weight:500">' + names.map(escHtml).join('、') + '</span>',
+      canRemove.map(function(x) { return x.key; }),
+      title,
+      html,
       '移除'
     );
+    document.getElementById('removeMemberConfirm').style.display = canRemove.length === 0 ? 'none' : '';
   });
 
   document.getElementById('removeMemberCancel').addEventListener('click', function() {
@@ -1630,6 +1775,11 @@
     renderCreateMembers();
   });
   document.getElementById('createMemberStatus').addEventListener('change', function() {
+    createMemberPage = 1;
+    renderCreateMembers();
+  });
+  document.getElementById('createMemberPageSize').addEventListener('change', function() {
+    createMemberPageSize = parseInt(this.value, 10) || 50;
     createMemberPage = 1;
     renderCreateMembers();
   });
@@ -1869,6 +2019,23 @@
     document.getElementById('createDeleteBtn').style.display = 'none';
     document.getElementById('createMemberStatusTh').style.display = 'none';
     document.getElementById('createMemberStatusGroup').style.display = 'none';
+    completedTaskView = false;
+    document.getElementById('createName').readOnly = false;
+    document.getElementById('createStart').disabled = false;
+    document.getElementById('createEnd').disabled = false;
+    var createTypeEl = document.getElementById('createType');
+    createTypeEl.disabled = false;
+    var createTypeWrap = createTypeEl.nextElementSibling;
+    if (createTypeWrap && createTypeWrap.classList.contains('custom-select-wrap')) {
+      createTypeWrap.classList.remove('is-disabled');
+    }
+    document.getElementById('addPersonBtn').style.display = '';
+    document.getElementById('addClassBtn').style.display = '';
+    document.getElementById('createActionBar').style.display = '';
+    document.getElementById('createMemberCheckTh').style.display = '';
+    document.getElementById('createMemberActionTh').style.display = '';
+    var memberTableEl = document.querySelector('.member-list-table');
+    if (memberTableEl) memberTableEl.classList.remove('completed-view');
 
     document.getElementById('createName').value = '';
     document.getElementById('createStart').value = '';
@@ -1910,11 +2077,16 @@
   /* 编辑态：删除当前任务 */
   document.getElementById('createDeleteBtn').addEventListener('click', function() {
     if (editingTaskId === null) return;
+    if (editingTask && taskStatus(editingTask) === '进行中') {
+      showMessage('task-delete-locked', 'warning', '进行中任务无法删除', 3000);
+      return;
+    }
     if (editingTask && taskStatus(editingTask) !== '未开始') {
       warnNotDeletable([editingTask]);
       return;
     }
     pendingDeleteTaskIds = [String(editingTaskId)];
+    document.getElementById('taskDeleteConfirm').style.display = '';
     document.querySelector('#taskDeleteOverlay .confirm-title').textContent = '确认删除';
     document.getElementById('taskDeleteMsg').innerHTML =
       '确定删除任务「<span style="color:var(--fg);font-weight:500">' +
@@ -1929,6 +2101,22 @@
     var end = document.getElementById('createEnd').value;
     var type = document.getElementById('createType').value;
     var valid = true;
+
+    // 进行中任务：任务类型与开始时间锁定；已完成任务不允许保存
+    if (editingTaskId !== null && editingTask) {
+      var currentTaskStatus = taskStatus(editingTask);
+      if (currentTaskStatus === '已完成') return;
+      if (currentTaskStatus === '进行中') {
+        if (type !== editingTask.type) {
+          showMessage('task-type-locked', 'warning', '当前任务已开始任务类型无法修改', 3000);
+          return;
+        }
+        if (start !== editingTask.start) {
+          showMessage('task-start-locked', 'warning', '当前任务已开始无法修改开始时间', 3000);
+          return;
+        }
+      }
+    }
 
     if (!name) {
       document.getElementById('createName').classList.add('error');
@@ -2071,6 +2259,7 @@
 
     trigger.addEventListener('click', function(e) {
       e.stopPropagation();
+      if (selectEl.disabled) return;
       menu.classList.toggle('open');
       trigger.classList.toggle('open');
     });

@@ -870,7 +870,7 @@
 <div class="confirm-overlay" id="batchDeleteOverlay">
   <div class="confirm-box">
     <div class="confirm-title">确认批量删除</div>
-    <div class="confirm-msg" id="batchDeleteMsg">删除后不可恢复，请谨慎操作。</div>
+    <div class="confirm-msg" id="batchDeleteMsg">删除后人员信息与健康记录不可恢复，请谨慎操作。</div>
     <div class="confirm-actions">
       <button class="confirm-btn confirm-btn-cancel" id="batchDeleteCancel">取消</button>
       <button class="confirm-btn confirm-btn-danger" id="batchDeleteConfirm">确认删除</button>
@@ -1486,7 +1486,7 @@
     var ids = selectedRecordIds();
     if (ids.length === 0) return;
     document.getElementById('batchDeleteMsg').innerHTML =
-      '确定删除选中的 ' + ids.length + ' 条档案？<br>删除后不可恢复，请谨慎操作。';
+      '确定删除选中的 ' + ids.length + ' 条档案？<br>删除后人员信息与健康记录不可恢复，请谨慎操作。';
     batchDeleteOverlay.classList.add('open');
   });
 
