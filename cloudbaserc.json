@@ -1,0 +1,11 @@
+{
+  "envId": "test-dev-d5g9gnfm6eac2a433",
+  "$schema": "https://static.cloudbase.net/cli/cloudbaserc.schema.json",
+  "app": {
+    "serviceName": "ivhms-saas",
+    "framework": "static",
+    "installCommand": "",
+    "buildCommand": "",
+    "outputDir": "dist"
+  }
+}
