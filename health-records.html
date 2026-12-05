@@ -535,7 +535,7 @@
           <input class="form-input" id="filterHealthId" type="text" placeholder="请输入健康ID" autocomplete="off" oninput="this.value=this.value.replace(/[^a-zA-Z0-9]/g,'')">
         </div>
         <div class="form-group">
-          <input class="form-input" id="filterStudentNo" type="text" placeholder="请输入学号" autocomplete="off" oninput="this.value=this.value.replace(/[^a-zA-Z0-9]/g,'')">
+          <input class="form-input" id="filterStudentNo" type="text" placeholder="请输入学籍号" autocomplete="off" oninput="this.value=this.value.replace(/[^a-zA-Z0-9]/g,'')">
         </div>
         <div class="form-group">
           <div class="custom-select-wrap" id="cascadeWrap">
@@ -578,7 +578,7 @@
         <thead>
           <tr>
             <th style="width:40px;text-align:center"><input type="checkbox" id="selectAll"></th>
-            <th>学号</th>
+            <th>学籍号</th>
             <th>健康ID</th>
             <th>姓名</th>
             <th>性别</th>
@@ -642,7 +642,7 @@
               <li>姓名为必填项，性别仅支持填写"男"或"女"</li>
               <li>年龄为必填项，需填写实际年龄（周岁）数字</li>
               <li>所属年级/班级需填写系统中已有的年级和班级名称，年级如"一年级"，班级如"1班"</li>
-              <li>学号为必填项，需填写学生的唯一学号，若留空则系统自动生成，生成规则为：年级+班级+序号，例如 0101001</li>
+              <li>学籍号为必填项，需填写学生的唯一学籍号，若留空则系统自动生成，生成规则为：年级+班级+序号，例如 0101001</li>
               <li>健康ID导入成功后系统自动生成，生成规则为：HID+序号，例如 HID00001</li>
               <li>每行代表一条档案记录，请勿在模版中插入空行</li>
               <li>日期格式统一为 YYYY-MM-DD，例如 2026-07-02</li>
@@ -719,11 +719,11 @@
             </div>
           </div>
           <div class="info-item" id="infoStudentNoItem">
-            <span class="info-label">学号<span class="info-required">*</span></span>
+            <span class="info-label">学籍号<span class="info-required">*</span></span>
             <span class="info-value" id="infoStudentNoVal"></span>
             <div class="info-value-edit">
-              <input class="info-edit-input" id="infoStudentNoEdit" type="text" placeholder="请输入学号" autocomplete="off">
-              <div class="info-edit-error" id="infoStudentNoEditError">请输入学号</div>
+              <input class="info-edit-input" id="infoStudentNoEdit" type="text" placeholder="请输入学籍号" autocomplete="off">
+              <div class="info-edit-error" id="infoStudentNoEditError">请输入学籍号</div>
             </div>
           </div>
           <div class="info-item" id="infoGradeItem">
@@ -921,9 +921,9 @@
         <div class="drawer-form-error" id="drawerClassError">请选择所属年级/班级</div>
       </div>
       <div class="drawer-form-group">
-        <label class="drawer-form-label">学号<span class="required">*</span></label>
-        <input class="drawer-form-input" id="drawerStudentNo" type="text" placeholder="请输入学号" autocomplete="off">
-        <div class="drawer-form-error" id="drawerStudentNoError">请输入学号</div>
+        <label class="drawer-form-label">学籍号<span class="required">*</span></label>
+        <input class="drawer-form-input" id="drawerStudentNo" type="text" placeholder="请输入学籍号" autocomplete="off">
+        <div class="drawer-form-error" id="drawerStudentNoError">请输入学籍号</div>
       </div>
     </div>
     <div class="drawer-footer">
@@ -1455,7 +1455,7 @@
 
     setTimeout(function() {
       var chosenRecords = recordData.filter(function(r) { return selectedIds.indexOf(r.healthId) !== -1; });
-      var csvContent = '学号,健康ID,姓名,性别,年龄,年级,班级,最近评估时间,最近训练时间,状态\n';
+      var csvContent = '学籍号,健康ID,姓名,性别,年龄,年级,班级,最近评估时间,最近训练时间,状态\n';
       function esc(v) {
         var str = String(v == null ? '' : v);
         if (/^[=+\-@\t\r]/.test(str)) str = "'" + str;
@@ -1817,7 +1817,7 @@
 
   // Download template
   document.getElementById('downloadTemplateBtn').addEventListener('click', function() {
-    var templateContent = '姓名,性别,年龄,所属年级,所属班级,学号\n张小明,男,8,一年级,1班,2026001\n李思涵,女,7,一年级,2班,2026002';
+    var templateContent = '姓名,性别,年龄,所属年级,所属班级,学籍号\n张小明,男,8,一年级,1班,2026001\n李思涵,女,7,一年级,2班,2026002';
     var blob = new Blob(['\ufeff' + templateContent], { type: 'text/csv;charset=utf-8;' });
     var link = document.createElement('a');
     link.href = URL.createObjectURL(blob);

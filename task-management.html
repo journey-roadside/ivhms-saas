@@ -188,9 +188,9 @@
   /* 窄屏时改为横向滚动，避免列被压成竖排文字 */
   .task-table{min-width:960px}
   .task-table th,.task-table td{white-space:nowrap}
-  .task-table .progress-cell{min-width:180px}
+  .task-table .progress-cell{min-width:150px}
   /* 任务列表第 2 列是任务名称，需要更宽；任务人员表不适用 */
-  .task-list-table td:nth-child(2){min-width:230px;white-space:normal}
+  .task-list-table td:nth-child(2){min-width:200px;white-space:normal}
   /* 任务人员表：各列按内容取宽，避免健康ID等被均分拉得过宽 */
   /* 任务人员表：除勾选列与操作列外，其余列均分宽度 */
   .member-list-table{table-layout:fixed}
@@ -206,6 +206,7 @@
   .member-action{color:#00d4a4;cursor:pointer;font-size:13px;font-weight:500;border:none;background:none;padding:0;font-family:var(--font-body)}
   .member-action.member-action-danger{color:#ef4444}
   .member-action:hover{opacity:.8}
+  .member-action + .member-action{margin-left:12px}
   /* 移除人员气泡确认框 */
   .member-popover{position:fixed;z-index:1000;background:var(--surface);border:1px solid var(--border-md);border-radius:var(--radius-md);box-shadow:0 8px 24px rgba(0,0,0,0.12);padding:12px 14px;min-width:200px;display:none}
   .member-popover.open{display:block}
@@ -243,6 +244,16 @@
   /* ─── task views ───────────────────────────────────────────── */
   .task-view{display:none}
   .task-view.active{display:block}
+
+  /* ─── 任务统计 ─────────────────────────────────────────────── */
+  .stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px}
+  .stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:20px 24px;box-shadow:var(--shadow-card);display:flex;flex-direction:column;gap:8px}
+  .stat-label{font-size:13px;color:var(--muted)}
+  .stat-value{font-family:var(--font-display);font-size:28px;font-weight:600;letter-spacing:-0.5px;color:var(--fg);line-height:1.1;font-variant-numeric:tabular-nums}
+  .stat-value .stat-unit{font-size:13px;font-weight:500;color:var(--muted);margin-left:4px}
+  .stat-sub{font-size:12px;color:var(--muted-light)}
+  .stats-table td.stats-result{font-variant-numeric:tabular-nums;white-space:nowrap}
+  .stats-table td.stats-empty{color:var(--muted-light)}
   .type-badge{display:inline-flex;align-items:center;padding:3px 10px;border-radius:var(--radius-pill);font-size:12px;font-weight:500;background:rgba(0,0,0,.05);color:var(--muted);white-space:nowrap}
   .type-badge.t-detect{background:rgba(0,212,164,.12);color:#07806a}
   .type-badge.t-train{background:rgba(22,119,255,.1);color:#1677ff}
@@ -335,6 +346,7 @@
     #taskCreateView .card-header{flex-wrap:wrap;gap:12px}
     #taskCreateView .header-actions .btn-outline{white-space:nowrap}
     .summary-grid{grid-template-columns:1fr 1fr}
+    .stats-grid{grid-template-columns:1fr 1fr}
     .form-row-2{grid-template-columns:1fr}
     /* 窄屏日期控件有固有最小宽度，改为上下堆叠 */
     .date-range{flex-wrap:wrap}
@@ -352,11 +364,13 @@
     .create-action-bar{left:0;padding:16px 16px}
     .filter-row{grid-template-columns:1fr 1fr}
     .summary-grid{grid-template-columns:1fr 1fr}
+    .stats-grid{grid-template-columns:1fr 1fr}
   }
   @media(min-width:801px) and (max-width:1100px){
     :root{--sidebar-w:180px}
     .content{padding:20px}
     .summary-grid{grid-template-columns:1fr 1fr}
+    .stats-grid{grid-template-columns:1fr 1fr}
     /* 下拉保持 200px 不变，操作按钮换到第二行，腾出搜索框空间 */
     .filter-row{grid-template-columns:1fr 200px 200px}
     .filter-row .filter-actions{grid-column:1/-1;justify-self:end}
@@ -625,7 +639,7 @@
             <input class="form-input" id="createMemberHealthId" type="text" placeholder="请输入健康ID" autocomplete="off">
           </div>
           <div class="form-group" style="margin:0">
-            <input class="form-input" id="createMemberNo" type="text" placeholder="请输入学号" autocomplete="off">
+            <input class="form-input" id="createMemberNo" type="text" placeholder="请输入学籍号" autocomplete="off">
           </div>
           <div class="form-group" style="margin:0">
             <select class="form-select" id="createMemberClass" data-trigger-text="选择班级">
@@ -652,7 +666,7 @@
               <tr>
                 <th style="width:40px;text-align:center" id="createMemberCheckTh"><input type="checkbox" class="check-all" id="createMemberSelectAll"></th>
                 <th class="col-fit">健康ID</th>
-                <th class="col-fit">学号</th>
+                <th class="col-fit">学籍号</th>
                 <th class="col-fit">年级班级</th>
                 <th class="col-fit">姓名</th>
                 <th class="col-fit">性别</th>
@@ -683,6 +697,82 @@
       </div>
     </div>
 
+    <!-- ═══ 任务统计 ═══ -->
+    <div class="task-view" id="taskStatsView">
+      <div class="breadcrumbs">
+        <span class="breadcrumbs-item" id="statsBack">任务管理</span>
+        <span class="breadcrumbs-sep">/</span>
+        <span class="breadcrumbs-item active" id="statsCrumbTitle">任务统计</span>
+      </div>
+
+      <div class="stats-grid" id="statsCards"></div>
+
+      <div class="settings-card task-card">
+        <div class="card-header">
+          <span style="font-family:var(--font-display);font-size:16px;font-weight:600">人员结果</span>
+          <div class="header-actions">
+            <button class="btn-outline" id="statsExportBtn" style="height:40px">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+              数据导出
+            </button>
+          </div>
+        </div>
+
+        <div class="filter-row filter-row-create">
+          <div class="form-group" style="margin:0">
+            <input class="form-input" id="statsMemberName" type="text" placeholder="请输入姓名" autocomplete="off">
+          </div>
+          <div class="form-group" style="margin:0">
+            <input class="form-input" id="statsMemberHealthId" type="text" placeholder="请输入健康ID" autocomplete="off">
+          </div>
+          <div class="form-group" style="margin:0">
+            <input class="form-input" id="statsMemberNo" type="text" placeholder="请输入学籍号" autocomplete="off">
+          </div>
+          <div class="form-group" style="margin:0">
+            <select class="form-select" id="statsMemberClass" data-trigger-text="选择班级">
+              <option value="">全部班级</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin:0">
+            <select class="form-select" id="statsMemberStatus" data-trigger-text="选择状态">
+              <option value="">全部状态</option>
+            </select>
+          </div>
+          <div class="filter-actions">
+            <button class="btn-secondary" id="statsResetBtn" style="height:40px">重置</button>
+            <button class="btn-secondary" id="statsRefreshBtn" style="height:40px">刷新</button>
+          </div>
+        </div>
+
+        <div class="card-table-wrap">
+          <table class="member-table task-table stats-table">
+            <thead>
+              <tr>
+                <th>健康ID</th>
+                <th>学籍号</th>
+                <th>姓名</th>
+                <th>年级班级</th>
+                <th>结果</th>
+                <th>记录时间</th>
+                <th>状态</th>
+              </tr>
+            </thead>
+            <tbody id="statsTableBody"></tbody>
+          </table>
+        </div>
+        <div class="record-pagination-row">
+          <div class="record-count" id="statsCount"></div>
+          <div style="display:flex;align-items:center;gap:16px">
+            <select class="page-size-select" id="statsPageSize">
+              <option value="50" selected>50条/页</option>
+              <option value="100">100条/页</option>
+            </select>
+            <div class="member-pagination" id="statsPagination"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
   </div>
 </div>
 
@@ -696,7 +786,7 @@
       </button>
     </div>
     <div class="transfer-search">
-      <input class="form-input" id="personSearch" type="text" placeholder="请输入姓名、健康ID或学号搜索" autocomplete="off">
+      <input class="form-input" id="personSearch" type="text" placeholder="请输入姓名、健康ID或学籍号搜索" autocomplete="off">
     </div>
     <div class="transfer-body">
       <div class="transfer-panel">
@@ -901,9 +991,10 @@
   /* ═══════════ 视图切换 ═══════════ */
   var listView = document.getElementById('taskListView');
   var createView = document.getElementById('taskCreateView');
+  var statsView = document.getElementById('taskStatsView');
 
   function showView(view) {
-    [listView, createView].forEach(function(v) { v.classList.remove('active'); });
+    [listView, createView, statsView].forEach(function(v) { v.classList.remove('active'); });
     view.classList.add('active');
     window.scrollTo(0, 0);
   }
@@ -913,7 +1004,7 @@
   var surnames = ['张','李','王','刘','陈','杨','赵','黄','周','吴','郑','孙','马','朱','胡','林'];
   var givenNames = ['小明','思涵','宇轩','欣怡','浩然','雨萱','天宇','诗琪','博文','雅婷','凯瑞','梦瑶','逸飞','晓晨','佳慧','睿杰','思远','语嫣','铭轩','雨桐'];
 
-  // 每班固定 10 名学生（健康ID / 学号稳定可复现）
+  // 每班固定 10 名学生（健康ID / 学籍号稳定可复现）
   var students = [];
   classes.forEach(function(cls, ci) {
     for (var i = 0; i < 10; i++) {
@@ -1107,7 +1198,10 @@
         '<td>' + t.end + '</td>' +
         '<td>' + progressHtml(totals.done, totals.should) + '</td>' +
         '<td><span class="status-badge ' + statusClass(st) + '">' + st + '</span></td>' +
-        '<td><button class="member-action" data-task-id="' + t.id + '">编辑</button></td>' +
+        '<td>' +
+          (st === '未开始' ? '' : '<button class="member-action" data-stats-id="' + t.id + '">统计</button>') +
+          '<button class="member-action" data-task-id="' + t.id + '">编辑</button>' +
+        '</td>' +
         '</tr>';
     }).join('') || '<tr><td colspan="9" style="text-align:center;color:var(--muted-light);padding:40px">' +
       (hasTaskFilter() ? '暂无符合条件的数据' : '暂无数据') + '</td></tr>';
@@ -1197,6 +1291,11 @@
 
   taskTableBody.addEventListener('click', function(e) {
     if (e.target.classList.contains('task-check')) return;
+    var statsBtn = e.target.closest('button[data-stats-id]');
+    if (statsBtn) {
+      openStats(parseInt(statsBtn.getAttribute('data-stats-id'), 10));
+      return;
+    }
     var btn = e.target.closest('button[data-task-id]');
     if (btn) openDetail(parseInt(btn.getAttribute('data-task-id'), 10));
   });
@@ -1383,7 +1482,7 @@
       return /[",\r\n]/.test(str) ? '"' + str.replace(/"/g, '""') + '"' : str;
     }
 
-    var lines = ['任务名,任务类型,任务周期,健康ID,学号,人员姓名,性别,年级班级,状态'];
+    var lines = ['任务名,任务类型,任务周期,健康ID,学籍号,人员姓名,性别,年级班级,状态'];
     exportTasks.forEach(function(task) {
       students.filter(function(s) { return task.classes.indexOf(s.class) !== -1; }).forEach(function(s) {
         lines.push([
@@ -1492,6 +1591,260 @@
     document.getElementById('createMemberStatusGroup').style.display = '';
     showView(createView);
   }
+
+  /* ═══════════ 任务统计 ═══════════ */
+  var statsTask = null;
+  var statsPage = 1;
+  var statsPageSize = 50;
+  var statsFilter = { name: '', healthId: '', studentNo: '', class: '', status: '' };
+
+  // 在任务周期内生成确定性记录时间，同一任务每次进入结果一致
+  function statsRecordTime(task, si) {
+    var start = new Date(task.start + 'T00:00:00');
+    var end = new Date(task.end + 'T00:00:00');
+    var days = Math.max(0, Math.round((end.getTime() - start.getTime()) / 86400000));
+    var offset = Math.floor(seeded(task.id * 977 + si * 31) * (days + 1));
+    var d = new Date(start.getTime() + offset * 86400000);
+    var hour = 8 + Math.floor(seeded(task.id * 53 + si * 7) * 8);
+    return fmtDate(d) + ' ' + ('0' + hour).slice(-2) + ':00';
+  }
+
+  // 每人一行：结果取该任务下最近一次评估 / 训练结果
+  function buildStatsRows(task) {
+    return students.filter(function(s) {
+      return task.classes.indexOf(s.class) !== -1;
+    }).map(function(s) {
+      var si = students.indexOf(s);
+      var status = studentStatusFor(task, s);
+      var hasResult = status === '评估完成' || status === '待重测' || status === '已完成';
+      var result = '-';
+      var time = '-';
+      var minutes = 0;
+      if (hasResult) {
+        if (task.type === '视力评估') {
+          var base = 4.0 + seeded(task.id * 131 + si * 17) * 1.05;
+          var left = Math.min(5.2, Math.max(3.6, base + (seeded(task.id * 211 + si * 29) - 0.5) * 0.5));
+          var right = Math.min(5.2, Math.max(3.6, base + (seeded(task.id * 307 + si * 41) - 0.5) * 0.5));
+          result = '左眼 ' + left.toFixed(1) + '｜右眼 ' + right.toFixed(1);
+        } else {
+          // 任务维度下每人只完成一次训练，展示单次训练时长
+          minutes = 15 + Math.floor(seeded(task.id * 233 + si * 37) * 16);
+          result = minutes + ' 分钟';
+        }
+        time = statsRecordTime(task, si);
+      }
+      return {
+        healthId: s.healthId,
+        studentNo: s.studentNo,
+        name: s.name,
+        class: s.class,
+        status: status,
+        result: result,
+        time: time,
+        minutes: minutes,
+        hasResult: hasResult
+      };
+    });
+  }
+
+  function statsFilteredRows() {
+    var rows = statsTask ? buildStatsRows(statsTask) : [];
+    return rows.filter(function(r) {
+      if (statsFilter.name && r.name.indexOf(statsFilter.name) === -1) return false;
+      if (statsFilter.healthId && r.healthId.indexOf(statsFilter.healthId) === -1) return false;
+      if (statsFilter.studentNo && r.studentNo.indexOf(statsFilter.studentNo) === -1) return false;
+      if (statsFilter.class && r.class !== statsFilter.class) return false;
+      if (statsFilter.status && r.status !== statsFilter.status) return false;
+      return true;
+    });
+  }
+
+  function statCardHtml(label, value, unit, sub) {
+    return '<div class="stat-card">' +
+      '<div class="stat-label">' + label + '</div>' +
+      '<div class="stat-value">' + value + '<span class="stat-unit">' + unit + '</span></div>' +
+      (sub ? '<div class="stat-sub">' + sub + '</div>' : '') +
+      '</div>';
+  }
+
+  function renderStatsCards() {
+    var task = statsTask;
+    var rows = task ? buildStatsRows(task) : [];
+    var total = rows.length;
+    var done = rows.filter(function(r) { return r.hasResult; }).length;
+    var rate = total ? Math.round(done / total * 100) : 0;
+    var html = '';
+    if (task && task.type === '视力训练') {
+      var avg = done ? Math.round(rows.reduce(function(sum, r) { return sum + r.minutes; }, 0) / done) : 0;
+      html += statCardHtml('应训练人数', total, '人');
+      html += statCardHtml('已完成', done, '人');
+      html += statCardHtml('任务进度', rate, '%');
+      html += statCardHtml('平均训练时长', avg, '分钟');
+    } else {
+      var retestCount = rows.filter(function(r) { return r.status === '待重测'; }).length;
+      html += statCardHtml('应评估人数', total, '人');
+      html += statCardHtml('已完成', done, '人');
+      html += statCardHtml('任务进度', rate, '%');
+      html += statCardHtml('待重测', retestCount, '人');
+    }
+    document.getElementById('statsCards').innerHTML = html;
+  }
+
+  function renderStatsTable() {
+    var rows = statsFilteredRows();
+    var totalPages = Math.max(1, Math.ceil(rows.length / statsPageSize));
+    if (statsPage > totalPages) statsPage = totalPages;
+    var start = (statsPage - 1) * statsPageSize;
+    var pageData = rows.slice(start, start + statsPageSize);
+    var hasFilter = !!(statsFilter.name || statsFilter.healthId || statsFilter.studentNo || statsFilter.class || statsFilter.status);
+
+    document.getElementById('statsTableBody').innerHTML = pageData.map(function(r) {
+      var resultCls = 'stats-result' + (r.hasResult ? '' : ' stats-empty');
+      return '<tr>' +
+        '<td>' + escHtml(r.healthId) + '</td>' +
+        '<td>' + escHtml(r.studentNo) + '</td>' +
+        '<td>' + escHtml(r.name) + '</td>' +
+        '<td>' + escHtml(r.class) + '</td>' +
+        '<td class="' + resultCls + '">' + escHtml(r.result) + '</td>' +
+        '<td>' + escHtml(r.time) + '</td>' +
+        '<td><span class="status-badge ' + statusCssClass(r.status) + '">' + escHtml(r.status) + '</span></td>' +
+        '</tr>';
+    }).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--muted-light);padding:40px">' +
+      (hasFilter ? '暂无符合条件的数据' : '暂无人员') + '</td></tr>';
+
+    document.getElementById('statsCount').textContent = '共 ' + rows.length + ' 人';
+    renderPagination(document.getElementById('statsPagination'), statsPage, totalPages, function(p) {
+      statsPage = p;
+      renderStatsTable();
+    });
+  }
+
+  function renderStats() {
+    renderStatsCards();
+    renderStatsTable();
+  }
+
+  // 状态筛选选项随任务类型切换
+  function syncStatsStatusOptions(type) {
+    var sel = document.getElementById('statsMemberStatus');
+    var options = type === '视力训练'
+      ? [['', '全部状态'], ['未开始', '未开始'], ['已完成', '已完成']]
+      : [['', '全部状态'], ['待评估', '待评估'], ['评估完成', '评估完成'], ['待重测', '待重测']];
+    sel.innerHTML = options.map(function(pair) {
+      return '<option value="' + pair[0] + '">' + pair[1] + '</option>';
+    }).join('');
+    setSelectValue(sel, '');
+  }
+
+  function syncStatsClassOptions(task) {
+    var sel = document.getElementById('statsMemberClass');
+    sel.innerHTML = '<option value="">全部班级</option>' +
+      task.classes.map(function(c) { return '<option value="' + c + '">' + c + '</option>'; }).join('');
+    setSelectValue(sel, '');
+  }
+
+  function openStats(id) {
+    var task = tasks.filter(function(t) { return t.id === id; })[0];
+    if (!task) return;
+
+    statsTask = task;
+    statsPage = 1;
+    statsFilter = { name: '', healthId: '', studentNo: '', class: '', status: '' };
+
+    document.getElementById('statsCrumbTitle').textContent = task.name + '（' + taskStatus(task) + '）';
+    document.getElementById('statsMemberName').value = '';
+    document.getElementById('statsMemberHealthId').value = '';
+    document.getElementById('statsMemberNo').value = '';
+    syncStatsStatusOptions(task.type);
+    syncStatsClassOptions(task);
+    renderStats();
+    showView(statsView);
+  }
+
+  document.getElementById('statsBack').addEventListener('click', function() {
+    showView(listView);
+  });
+
+  ['statsMemberName', 'statsMemberHealthId', 'statsMemberNo'].forEach(function(id) {
+    document.getElementById(id).addEventListener('input', function() {
+      statsFilter.name = document.getElementById('statsMemberName').value.trim();
+      statsFilter.healthId = document.getElementById('statsMemberHealthId').value.trim();
+      statsFilter.studentNo = document.getElementById('statsMemberNo').value.trim();
+      statsPage = 1;
+      renderStatsTable();
+    });
+  });
+  document.getElementById('statsMemberClass').addEventListener('change', function() {
+    statsFilter.class = this.value;
+    statsPage = 1;
+    renderStatsTable();
+  });
+  document.getElementById('statsMemberStatus').addEventListener('change', function() {
+    statsFilter.status = this.value;
+    statsPage = 1;
+    renderStatsTable();
+  });
+  document.getElementById('statsPageSize').addEventListener('change', function() {
+    statsPageSize = parseInt(this.value, 10) || 50;
+    statsPage = 1;
+    renderStatsTable();
+  });
+  document.getElementById('statsResetBtn').addEventListener('click', function() {
+    document.getElementById('statsMemberName').value = '';
+    document.getElementById('statsMemberHealthId').value = '';
+    document.getElementById('statsMemberNo').value = '';
+    setSelectValue(document.getElementById('statsMemberClass'), '');
+    setSelectValue(document.getElementById('statsMemberStatus'), '');
+    statsFilter = { name: '', healthId: '', studentNo: '', class: '', status: '' };
+    statsPage = 1;
+    renderStatsTable();
+  });
+  document.getElementById('statsRefreshBtn').addEventListener('click', function() {
+    renderStats();
+    showMessage('stats-refresh-success', 'success', '列表已刷新', 2000);
+  });
+
+  // 导出当前筛选结果
+  document.getElementById('statsExportBtn').addEventListener('click', function() {
+    if (!statsTask) return;
+    var rows = statsFilteredRows();
+    if (rows.length === 0) {
+      showMessage('stats-export-warn', 'warning', '暂无可导出的数据', 3000);
+      return;
+    }
+    function csvCell(v) {
+      var str = String(v == null ? '' : v);
+      if (/^[=+\-@\t\r]/.test(str)) str = "'" + str;
+      return /[",\r\n]/.test(str) ? '"' + str.replace(/"/g, '""') + '"' : str;
+    }
+    var task = statsTask;
+    var lines = ['任务名,任务类型,任务周期,健康ID,学籍号,姓名,年级班级,结果,记录时间,状态'];
+    rows.forEach(function(r) {
+      lines.push([
+        csvCell(task.name),
+        csvCell(task.type),
+        csvCell(task.start + ' 至 ' + task.end),
+        csvCell(r.healthId),
+        csvCell(r.studentNo),
+        csvCell(r.name),
+        csvCell(r.class),
+        csvCell(r.result),
+        csvCell(r.time),
+        csvCell(r.status)
+      ].join(','));
+    });
+    var blob = new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    var link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    var now = new Date();
+    var dateStr = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+    var seq = String(Math.floor(Math.random() * 900) + 100);
+    var safeName = task.name.replace(/[\\/:*?"<>|]/g, '_');
+    link.download = '任务统计_' + safeName + '_' + dateStr + '_' + seq + '.csv';
+    link.click();
+    URL.revokeObjectURL(link.href);
+    showMessage('stats-export-success', 'success', '数据导出成功', 3000);
+  });
 
   // 人员列表筛选 + 分页
   var createMemberPageSize = 50;
